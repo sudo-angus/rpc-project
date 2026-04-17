@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ._bin import find_pymobiledevice3
+from ._bin import find_pymobiledevice3, select_udid
 
 logger = logging.getLogger(__name__)
 
@@ -86,19 +86,19 @@ def fetch(
         raise RuntimeError(f"{log_cli} missing — rpc-mcp must run on macOS")
 
     predicate = _build_predicate(process, subsystem)
+    udid = select_udid(mobiledevice3)
 
     with tempfile.TemporaryDirectory(prefix="rpc_mcp_oslog_") as tmp:
         collect_dir = Path(tmp) / "collect"
         collect_dir.mkdir()
+        collect_cmd = [mobiledevice3, "syslog", "collect"]
+        if udid:
+            # Pinning --udid avoids the interactive device picker pymobiledevice3
+            # falls back to when more than one device is attached to the host.
+            collect_cmd += ["--udid", udid]
+        collect_cmd += ["--start-time", str(int(since)), str(collect_dir)]
         result = subprocess.run(
-            [
-                mobiledevice3,
-                "syslog",
-                "collect",
-                "--start-time",
-                str(int(since)),
-                str(collect_dir),
-            ],
+            collect_cmd,
             capture_output=True,
             text=True,
             timeout=180,
@@ -106,7 +106,10 @@ def fetch(
         if result.returncode != 0:
             raise RuntimeError(
                 "pymobiledevice3 syslog collect failed: "
-                f"rc={result.returncode} stderr={result.stderr.strip()[:400]}"
+                f"rc={result.returncode} stderr={result.stderr.strip()[:400]}. "
+                "If multiple iOS devices are attached to this Mac, set "
+                "RPC_MCP_UDID=<identifier> so pymobiledevice3 can target the "
+                "right one non-interactively."
             )
 
         archive_dir = collect_dir.with_suffix(".logarchive")

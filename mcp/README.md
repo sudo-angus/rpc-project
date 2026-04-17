@@ -72,6 +72,7 @@ Tools show up as `mcp__rpc__<tool_name>` after a Claude Code reload (`/mcp` → 
 |----------------|---------------|--------------------------------------------------|
 | `RPC_MCP_HOST` | `127.0.0.1`   | rpcserver_ios host (local usbmux forward target) |
 | `RPC_MCP_PORT` | `5910`        | rpcserver_ios TCP port                           |
+| `RPC_MCP_UDID` | *(unset)*     | Force a specific device UDID for `pymobiledevice3 syslog collect`. rpc-mcp auto-detects the target in most cases: single attached device → picked directly; a mix of devices with exactly one vphone (ProductType `iPhone99,*`, Identifier prefix `0000FE01-`) → vphone picked automatically. Only set this when more than one vphone is attached, or you're deliberately targeting a real iPhone alongside a vphone. |
 
 ## Tools
 
@@ -147,6 +148,7 @@ HAR captures HTTPS request/response plaintext (URL, headers, body) at the CFNetw
 
 - **"rpc connection lost and retry failed"** — rpcserver_ios isn't listening. Check the `5910` usbmux forward is up and the VM is running.
 - **"pymobiledevice3 not found"** — install via `pipx install pymobiledevice3`. rpc-mcp searches common install locations automatically; if yours is somewhere exotic, symlink into `~/.local/bin`.
+- **`oslog_fetch` / `har_fetch_since` fail with `pymobiledevice3 syslog collect failed: rc=1`** — most commonly this means more than one iOS device is attached and pymobiledevice3 is trying to ask interactively which one to use. rpc-mcp normally auto-picks the vphone in this case; if you see the error anyway (e.g. two vphones attached, or you want to target a specific real iPhone), read the `Multiple iOS devices …` error that rpc-mcp prints — it includes a labeled table with each device's name, product, and iOS version so you can pick the right `Identifier` to set as `RPC_MCP_UDID` on the MCP server process.
 - **HAR returns 0 entries** — the app's network requests might be failing before CFNetwork records them (TLS handshake / DNS). Verify the app can actually reach the network.
 - **os_log entries are still `<private>`** — the first `oslog_fetch` of the session should have flipped the pref. If not, inspect `/Library/Preferences/Logging/com.apple.system.logging.plist` for `Enable-Private-Data = true`.
 
