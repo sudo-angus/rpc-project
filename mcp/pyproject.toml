@@ -1,0 +1,19 @@
+[project]
+name = "rpc-mcp"
+version = "0.1.0"
+description = "MCP server exposing rpc-project system-state tools (crashes, logs, processes, accessibility, fs, prefs, keychain, HAR) for iOS Coding Agent loops."
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=1.2.0",
+    "rpcclient",
+]
+
+[tool.uv.sources]
+rpcclient = { path = "../src/rpcclient", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+rpc-mcp = "rpc_mcp.server:main"
